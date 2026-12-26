@@ -4,18 +4,15 @@ import { resolveSiteConfig } from '../utils/domain.js';
 import { verifyTurnstile } from '../services/turnstile.js';
 import { sendFormNotification } from '../services/slack.js';
 import { forwardSubmission } from '../services/forward.js';
-import { sendAutoReply } from '../services/resend.js';
+import { sendAutoReply } from '../services/autoReply.js';
 
 /**
  * Handle contact form submission.
  *
- * Email pipeline (two independent transports — one can fail without breaking the other):
- *   1. forwardSubmission(): Cloudflare `send_email` binding → internal inbox(es)
- *      listed in env.FORWARD_EMAIL_LIST. Free, but recipients must be verified
- *      Email Routing destinations.
- *   2. sendAutoReply(): Resend HTTP API → form submitter. Uses a single
- *      verified sender domain (env.RESEND_FROM_EMAIL) since the free plan
- *      restricts to one domain.
+ * Both emails go through Cloudflare Email Service; one can fail without
+ * breaking the other:
+ *   1. forwardSubmission(): internal inbox(es) in env.FORWARD_EMAIL_LIST.
+ *   2. sendAutoReply(): the form submitter.
  *
  * Slack notification stays optional. All three side-effects are wrapped so the
  * caller always gets a 200 once validation + Turnstile pass.
@@ -47,14 +44,14 @@ export async function handleFormSubmission(request, env) {
         // Slack ping (no-ops if SLACK_WEBHOOK_URL is unset).
         await sendFormNotification(data, site, env);
 
-        // Forward submission to internal inbox via Cloudflare send_email binding.
+        // Forward submission to internal inbox.
         try {
             await forwardSubmission(data, site, env);
         } catch (e) {
             console.log(`Forward failed: ${e.message}`);
         }
 
-        // Auto-reply to submitter via Resend.
+        // Auto-reply to submitter.
         try {
             await sendAutoReply(email, name, subject, site, env);
         } catch (e) {
