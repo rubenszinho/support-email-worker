@@ -9,12 +9,11 @@
     "enabled": true
   },
   // Cloudflare Email Service (sending domain mondesa.com.br): forwards form
-  // submissions (services/forward.js) and replies to their author
-  // (services/autoReply.js, needs the Workers Paid plan).
+  // submissions (services/forward.js).
   "send_email": [
     {
       "name": "EMAIL",
-      "allowed_sender_addresses": ["contact@mondesa.com.br", "noreply@mondesa.com.br"]
+      "allowed_sender_addresses": ["contact@mondesa.com.br"]
     }
   ],
   "vars": {
@@ -23,8 +22,6 @@
     "FROM_NAME": "MonDesa",
     // Inbox that submissions are forwarded to: a verified destination address of the account.
     "FORWARD_EMAIL_LIST": "mondesaiot@gmail.com",
-    // Sender of the auto-reply.
-    "FROM_EMAIL": "noreply@mondesa.com.br",
     // Extra CORS origins (transition .org + local dev). mondesa.com.br apex+www
     // are auto-added from DOMAIN_CONFIG.
     "ALLOWED_ORIGINS": "https://mondesa.org,https://www.mondesa.org,http://localhost:4321",

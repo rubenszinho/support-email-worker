@@ -4,18 +4,15 @@ import { resolveSiteConfig } from '../utils/domain.js';
 import { verifyTurnstile } from '../services/turnstile.js';
 import { sendFormNotification } from '../services/slack.js';
 import { forwardSubmission } from '../services/forward.js';
-import { sendAutoReply } from '../services/autoReply.js';
 
 /**
  * Handle contact form submission.
  *
- * Both emails go through Cloudflare Email Service; one can fail without
- * breaking the other:
- *   1. forwardSubmission(): internal inbox(es) in env.FORWARD_EMAIL_LIST.
- *   2. sendAutoReply(): the form submitter.
+ * forwardSubmission() emails it to the internal inbox(es) in
+ * env.FORWARD_EMAIL_LIST through Cloudflare Email Service. The author gets no
+ * automatic reply: that needs the Workers Paid plan.
  *
- * Slack notification stays optional. All three side-effects are wrapped so the
- * caller always gets a 200 once validation + Turnstile pass.
+ * The Slack notification stays optional and never fails the request.
  */
 export async function handleFormSubmission(request, env) {
     try {
@@ -44,18 +41,9 @@ export async function handleFormSubmission(request, env) {
         // Slack ping (no-ops if SLACK_WEBHOOK_URL is unset).
         await sendFormNotification(data, site, env);
 
-        // Forward submission to internal inbox.
-        try {
-            await forwardSubmission(data, site, env);
-        } catch (e) {
-            console.log(`Forward failed: ${e.message}`);
-        }
-
-        // Auto-reply to submitter.
-        try {
-            await sendAutoReply(email, name, subject, site, env);
-        } catch (e) {
-            console.log(`Auto-reply failed: ${e.message}`);
+        // The only delivery: if it fails, the author must know to try again.
+        if (!(await forwardSubmission(data, site, env))) {
+            return jsonResponse({ error: 'Message could not be delivered' }, 502, env, request);
         }
 
         return jsonResponse({ success: true, message: 'Form submitted successfully' }, 200, env, request);
