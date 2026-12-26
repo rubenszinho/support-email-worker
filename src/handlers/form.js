@@ -3,18 +3,15 @@ import { validateFormData } from '../utils/validation.js';
 import { resolveSiteConfig } from '../utils/domain.js';
 import { verifyTurnstile } from '../services/turnstile.js';
 import { forwardSubmission } from '../services/forward.js';
-import { sendAutoReply } from '../services/resend.js';
+import { sendAutoReply } from '../services/autoReply.js';
 
 /**
  * Handle contact form submission.
  *
- * Email pipeline (two independent transports — one can fail without breaking the other):
- *   1. forwardSubmission(): Cloudflare `send_email` binding → internal inbox(es)
- *      listed in env.FORWARD_EMAIL_LIST. Free, but recipients must be verified
- *      Email Routing destinations.
- *   2. sendAutoReply(): Resend HTTP API → form submitter. Uses a single
- *      verified sender domain (env.RESEND_FROM_EMAIL) since the free plan
- *      restricts to one domain.
+ * Both emails go through Cloudflare Email Service; one can fail without
+ * breaking the other:
+ *   1. forwardSubmission(): the site's internal inbox(es).
+ *   2. sendAutoReply(): the form submitter.
  *
  * The visitor gets a 200 as soon as
  * validation + Turnstile pass; both sends then run in parallel
@@ -45,14 +42,12 @@ export async function handleFormSubmission(request, env, ctx) {
         const site = resolveSiteConfig(request, env);
 
         const deliver = Promise.allSettled([
-            // Forward submission to internal inbox via Cloudflare send_email binding.
             forwardSubmission(data, site, env),
-            // Auto-reply to submitter via Resend.
             sendAutoReply(email, name, subject, site, env, message),
         ]).then((results) => {
             const labels = ['Forward', 'Auto-reply'];
             results.forEach((r, i) => {
-                if (r.status === 'rejected') console.log(`${labels[i]} failed: ${r.reason?.message ?? r.reason}`);
+                if (r.status === 'rejected') console.error(`${labels[i]} failed: ${r.reason?.code ?? ''} ${r.reason?.message ?? r.reason}`);
             });
         });
         if (ctx?.waitUntil) ctx.waitUntil(deliver);

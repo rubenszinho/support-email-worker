@@ -7,8 +7,8 @@ Cloudflare Worker for handling support emails and contact form submissions with 
 - **Email Routing**: Forward support emails to Slack and team members
 - **Contact Form API**: HTTP endpoint for form submissions
 - **Spam Protection**: Cloudflare Turnstile + honeypot field
-- **Auto-Reply**: Automatic confirmation emails via MailChannels
-- **Multi-tenant**: One worker can serve multiple domains (rubrion.ai, rubenszinho.dev, samuelrubens.com, ...) — each with its own from-address — via the `DOMAIN_CONFIG` env var.
+- **Auto-Reply**: Automatic confirmation emails via Cloudflare Email Service
+- **Multi-tenant**: One worker can serve multiple domains (rubrion.ai, rubenszinho.dev, samuelrubens.com, ...) — each with its own inbox and display name — via the `DOMAIN_CONFIG` env var.
 
 ## Quick Start
 
@@ -23,12 +23,13 @@ npm run deploy   # Deploy to Cloudflare
 | Variable               | Required                  | Description                                                                                                              |
 | ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `SUPPORT_EMAIL`        | Fallback                  | Default support inbox; used when an Origin doesn't match `DOMAIN_CONFIG`                                                 |
+| `FROM_EMAIL`           | Yes                       | Sender of forwards and auto-replies for sites without `replyFrom`; must be in `send_email[0].allowed_sender_addresses`    |
 | `FROM_NAME`            | Fallback                  | Default auto-reply display name                                                                                          |
 | `SLACK_WEBHOOK_URL`    | No                        | Slack incoming webhook URL — leave empty to skip Slack notifications entirely                                            |
-| `FORWARD_EMAIL_LIST`   | No                        | Comma-separated recipients for forwarded support emails (only used by inbound email handler)                             |
+| `FORWARD_EMAIL_LIST`   | No                        | Comma-separated recipients of inbound mail, and of form submissions for sites without `forwardTo`                        |
 | `ALLOWED_ORIGINS`      | No                        | Extra CORS origins; `DOMAIN_CONFIG` hosts are auto-added (apex + www)                                                    |
 | `TURNSTILE_SECRET_KEY` | No                        | Turnstile secret for spam protection                                                                                     |
-| `DOMAIN_CONFIG`        | For multi-tenant          | JSON-encoded `{ "<host>": { "supportEmail": "...", "fromName": "..." } }`. Resolves per-domain from-address by `Origin`. |
+| `DOMAIN_CONFIG`        | For multi-tenant          | JSON-encoded `{ "<host>": { "supportEmail": "...", "fromName": "..." } }`. Resolved by `Origin`; every key is explained in `wrangler.jsonc`. |
 
 ### Configuration
 
@@ -38,6 +39,7 @@ npm run deploy   # Deploy to Cloudflare
 {
 	"vars": {
 		"SUPPORT_EMAIL": "support@example.com",
+		"FROM_EMAIL": "noreply@rubrion.ai",
 		"FROM_NAME": "Support Team",
 		"SLACK_WEBHOOK_URL": "https://hooks.slack.com/services/XXX/YYY/ZZZ",
 		"FORWARD_EMAIL_LIST": "samuelrubenscontato@gmail.com",
@@ -52,17 +54,16 @@ npm run deploy   # Deploy to Cloudflare
 
 The worker reads the request's `Origin` header, extracts the hostname, and looks it up in `DOMAIN_CONFIG`:
 
-- `https://rubrion.ai` → uses `hello@rubrion.ai` as the auto-reply from-address
-- `https://www.rubenszinho.dev` → matched against `rubenszinho.dev`, uses `contact@rubenszinho.dev`
-- `https://samuelrubens.com` → uses `contato@samuelrubens.com`
+- `https://rubrion.ai` → replies to the auto-reply reach `hello@rubrion.ai`
+- `https://www.rubenszinho.dev` → matched against `rubenszinho.dev`, replies reach `contact@rubenszinho.dev`
+- `https://samuelrubens.com` → replies reach `contato@samuelrubens.com`
 - Anything else (curl, localhost, unknown referrer) → falls back to `SUPPORT_EMAIL` / `FROM_NAME`
 
 `FORWARD_EMAIL_LIST` is shared across all domains — typically your single personal Gmail. Slack notifications include the resolved site name so you can tell which portal the submission came from.
 
 For each domain you configure, you must:
 1. Set up Cloudflare Email Routing so `<supportEmail>` lands in this worker.
-2. Add `_mailchannels.<domain> TXT "v=mc1 cfid=<your-worker>.workers.dev"` so MailChannels accepts the from-address.
-3. Add the domain to the Turnstile site-key allow-list (one site key can cover all your domains).
+2. Add the domain to the Turnstile site-key allow-list (one site key can cover all your domains).
 
 **Or via CLI (secrets):**
 
@@ -89,13 +90,9 @@ wrangler secret put SLACK_WEBHOOK_URL
 2. Copy **Secret Key** to `TURNSTILE_SECRET_KEY`
 3. Use **Site Key** in your frontend
 
-### 4. MailChannels Auto-Reply (Optional)
+### 4. Sending
 
-Add DNS TXT record:
-
-```
-_mailchannels.yourdomain.com TXT "v=mc1 cfid=your-worker.workers.dev"
-```
+Forwards and auto-replies go through the `EMAIL` binding (Cloudflare Email Service). The sending domain, `rubrion.ai`, must be enabled (`npx wrangler email sending enable <domain>`), and writing to visitors needs the Workers Paid plan. Forward recipients should be verified destination addresses of the account: mail to them is free and outside the daily quota.
 
 ## API
 
@@ -190,7 +187,8 @@ src/
 ├── services/
 │   ├── slack.js        # Slack notifications
 │   ├── turnstile.js    # Captcha verification
-│   └── mailchannels.js # Auto-reply emails
+│   ├── forward.js      # Form submissions to the internal inbox(es)
+│   └── autoReply.js    # Auto-reply emails
 └── utils/
     ├── cors.js         # CORS utilities
     └── validation.js   # Input validation
@@ -204,4 +202,4 @@ src/
 | Slack not working      | Verify webhook URL, test with `curl`    |
 | CORS errors            | Add domain to `ALLOWED_ORIGINS`         |
 | Turnstile failing      | Check secret key matches site key       |
-| Auto-reply not sending | Verify MailChannels DNS record          |
+| Auto-reply not sending | Look for `Auto-reply failed: E_…` in the logs |
