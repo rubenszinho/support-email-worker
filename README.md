@@ -59,7 +59,7 @@ The worker reads the request's `Origin` header, extracts the hostname, and looks
 - `https://samuelrubens.com` → replies reach `contato@samuelrubens.com`
 - Anything else (curl, localhost, unknown referrer) → falls back to `SUPPORT_EMAIL` / `FROM_NAME`
 
-`FORWARD_EMAIL_LIST` is shared across all domains — typically your single personal Gmail. Slack notifications include the resolved site name so you can tell which portal the submission came from.
+Inbound mail to any domain goes to `FORWARD_EMAIL_LIST`. Form submissions go there too, unless the site sets `forwardTo`; the list then gets only what that inbox refuses. Slack notifications include the resolved site name so you can tell which portal the submission came from.
 
 For each domain you configure, you must:
 1. Set up Cloudflare Email Routing so `<supportEmail>` lands in this worker.
@@ -92,7 +92,7 @@ wrangler secret put SLACK_WEBHOOK_URL
 
 ### 4. Sending
 
-Forwards and auto-replies go through the `EMAIL` binding (Cloudflare Email Service). The sending domain, `rubrion.ai`, must be enabled (`npx wrangler email sending enable <domain>`), and writing to visitors needs the Workers Paid plan. Forward recipients should be verified destination addresses of the account: mail to them is free and outside the daily quota.
+Forwards and auto-replies go through the `EMAIL` binding (Cloudflare Email Service). The sending domain, `rubrion.ai`, must be enabled (`npx wrangler@latest email sending enable <domain>`), and writing to visitors needs the Workers Paid plan. Forward recipients should be verified destination addresses of the account: mail to them is free and outside the daily quota.
 
 ## API
 

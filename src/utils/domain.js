@@ -2,8 +2,8 @@
  * Multi-tenant domain resolution.
  *
  * The worker can serve more than one site (rubrion.ai, rubenszinho.dev,
- * samuelrubens.com, ...). Each site needs its own outgoing "from" address
- * so the auto-reply matches the domain the user submitted from.
+ * samuelrubens.com, ...). Each site has its own inbox and display name;
+ * the sender is always on rubrion.ai (`replyFrom` or env.FROM_EMAIL).
  *
  * Config shape (env.DOMAIN_CONFIG, JSON-encoded string):
  *   {

@@ -4,8 +4,8 @@
 	"private": true,
 	"scripts": {
 		"deploy": "wrangler deploy",
-		"dev": "wrangler dev",
-		"start": "wrangler dev"
+		"dev": "wrangler dev --compatibility-flags rpc",
+		"start": "wrangler dev --compatibility-flags rpc"
 	},
 	"devDependencies": {
 		"wrangler": "^4.61.0"

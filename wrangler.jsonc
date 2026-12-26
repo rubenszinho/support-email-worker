@@ -44,8 +44,10 @@
     //   - supportEmail: the site's inbox: inbound mail accepted, Reply-To of the auto-reply
     //   - fromName:     display name used in both the forward and the auto-reply
     //   - replyFrom:    optional sender of both, on rubrion.ai (also in allowed_sender_addresses)
-    //   - forwardTo:    optional inbox(es) instead of FORWARD_EMAIL_LIST
-    //   - siteName:     optional human label used in forwarded subject prefix
+    //   - forwardTo:    optional inbox(es) instead of FORWARD_EMAIL_LIST, which still
+    //                   gets the message when they refuse it
+    //   - lang:         language of the auto-reply, 'en' (default) or 'pt'
+    //   - url, logo, accent: optional link, logo image and colour of the auto-reply
     "DOMAIN_CONFIG": "{\"rubrion.ai\": {\"supportEmail\": \"hello@rubrion.ai\", \"fromName\": \"Rubrion\", \"logo\": \"https://rubrion.ai/email/rubrion-mark.png\", \"url\": \"https://rubrion.ai\", \"lang\": \"en\", \"replyFrom\": \"hello@rubrion.ai\", \"forwardTo\": \"hello@rubrion.ai\"}, \"rubenszinho.dev\": {\"supportEmail\": \"contact@rubenszinho.dev\", \"fromName\": \"Samuel Rubens\"}, \"samuelrubens.com\": {\"supportEmail\": \"contato@samuelrubens.com\", \"fromName\": \"Samuel Rubens\"}, \"rubrion.com.br\": {\"supportEmail\": \"ola@rubrion.com.br\", \"fromName\": \"Rubrion\", \"logo\": \"https://rubrion.ai/email/rubrion-mark.png\", \"url\": \"https://rubrion.com.br\", \"lang\": \"pt\", \"replyFrom\": \"hello@rubrion.ai\", \"forwardTo\": \"hello@rubrion.ai\"}}"
   }
 }
