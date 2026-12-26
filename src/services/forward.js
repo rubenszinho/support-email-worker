@@ -37,15 +37,11 @@ export async function forwardSubmission(formData, site, env) {
     let allOk = true;
     for (const to of recipients) {
         try {
-            await env.EMAIL.send({
-                from: { name: fromName, email: fromEmail },
-                to,
-                replyTo: formData.email,
-                subject,
-                text: body,
-            });
+            const mail = { from: { name: fromName, email: fromEmail }, to, subject, text: body };
+            // An address refused as Reply-To must not lose the message: it is in the body too.
+            await env.EMAIL.send({ ...mail, replyTo: formData.email }).catch(() => env.EMAIL.send(mail));
         } catch (e) {
-            console.log(`Forward to ${to} failed: ${e.message}`);
+            console.error(`Forward to ${to} failed: ${e.code ?? e.name} ${e.message}`);
             allOk = false;
         }
     }
