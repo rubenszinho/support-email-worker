@@ -20,8 +20,9 @@
     // Fallback from-address (unknown Origin / curl / dev).
     "SUPPORT_EMAIL": "contact@mondesa.com.br",
     "FROM_NAME": "MonDesa",
-    // Inbox that submissions are forwarded to: a verified destination address of the account.
-    "FORWARD_EMAIL_LIST": "mondesaiot@gmail.com",
+    // Inboxes that submissions are forwarded to, comma-separated: verified
+    // destination addresses of the account. The second is Rubrion's copy.
+    "FORWARD_EMAIL_LIST": "mondesaiot@gmail.com, samuel@rubrion.ai",
     // Extra CORS origins (transition .org + local dev). mondesa.com.br apex+www
     // are auto-added from DOMAIN_CONFIG.
     "ALLOWED_ORIGINS": "https://mondesa.org,https://www.mondesa.org,http://localhost:4321",

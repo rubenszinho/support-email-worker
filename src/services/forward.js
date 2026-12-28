@@ -34,16 +34,19 @@ export async function forwardSubmission(formData, site, env) {
         formData.message,
     ].join('\n');
 
-    let allOk = true;
-    for (const to of recipients) {
-        try {
+    // One send per inbox, all at once. The message is delivered once any of them has it.
+    const sent = await Promise.all(
+        recipients.map(async (to) => {
             const mail = { from: { name: fromName, email: fromEmail }, to, subject, text: body };
-            // An address refused as Reply-To must not lose the message: it is in the body too.
-            await env.EMAIL.send({ ...mail, replyTo: formData.email }).catch(() => env.EMAIL.send(mail));
-        } catch (e) {
-            console.error(`Forward to ${to} failed: ${e.code ?? e.name} ${e.message}`);
-            allOk = false;
-        }
-    }
-    return allOk;
+            try {
+                // An address refused as Reply-To must not lose the message: it is in the body too.
+                await env.EMAIL.send({ ...mail, replyTo: formData.email }).catch(() => env.EMAIL.send(mail));
+                return true;
+            } catch (e) {
+                console.error(`Forward to ${to} failed: ${e.code ?? e.name} ${e.message}`);
+                return false;
+            }
+        }),
+    );
+    return sent.some(Boolean);
 }
